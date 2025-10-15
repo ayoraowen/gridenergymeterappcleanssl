@@ -15,5 +15,10 @@ class SessionsController < ApplicationController
         render json: { error: "Invalid email or password" }, status: :unauthorized
     end
     end
+    private
+    
+#     def login_params
+#   params.require(:user).permit(:email, :password)
+#   end
 end
       
