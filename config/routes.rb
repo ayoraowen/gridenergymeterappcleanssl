@@ -16,7 +16,7 @@ Rails.application.routes.draw do
 
   post '/login', to: 'sessions#create'
 
-  
+  post '/meters', to: 'meters#create'
 
 
 end
