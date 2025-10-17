@@ -1,4 +1,9 @@
 class MetersController < ApplicationController
+    
+    def current_user
+        Rails.logger.info "✅ Session user_id set to: #{session[:user_id]}"
+        @current_user ||= User.find_by(id: session[:user_id]) if session[:user_id]
+  end
 
     def create
         meter = current_user.meters.new(meter_params)

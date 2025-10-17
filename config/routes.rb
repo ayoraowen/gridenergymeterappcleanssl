@@ -18,5 +18,7 @@ Rails.application.routes.draw do
 
   post '/meters', to: 'meters#create'
 
+  get "/me", to: "sessions#me"
+
 
 end
