@@ -13,5 +13,10 @@ class MetersController < ApplicationController
             render json: { errors: meter.errors.full_messages }, status: :unprocessable_entity
         end
     end
-  
+
+    def meter_params
+        params.require(:meter).permit(:brand, :model, :connection_type, :features)
+    end
+
+
 end

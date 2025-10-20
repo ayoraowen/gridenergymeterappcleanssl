@@ -27,7 +27,7 @@ module Gridenergymeterapp
 
     # config.middleware.use ActionDispatch::Cookies
     # config.middleware.use ActionDispatch::Session::CookieStore
-    Rails.application.config.action_controller.forgery_protection_origin_check = false
+    # Rails.application.config.action_controller.forgery_protection_origin_check = false
 
   end
 end
