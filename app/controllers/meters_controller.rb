@@ -14,6 +14,13 @@ class MetersController < ApplicationController
         end
     end
 
+    def index
+        meters = Meter.all
+        render json: meters, status: :ok
+    end
+
+    
+
     def meter_params
         params.require(:meter).permit(:brand, :model, :connection_type, features: [])
     end
