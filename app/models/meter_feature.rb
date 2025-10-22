@@ -1,0 +1,2 @@
+class MeterFeature < ApplicationRecord
+end
