@@ -1,3 +1,33 @@
 class Meter < ApplicationRecord
-    belongs_to :user
+  belongs_to :user
+
+#   validates :brand, uniqueness: {
+#     scope: [:model, :connection_type, :user_id],
+#     case_sensitive: false,
+#     message: "with same model and connection type already exists for this user"
+#   }
+
+
+
+    # Normalize text before validation (so comparisons ignore case/spacing)
+
+
+  validates :brand, uniqueness: {
+    scope: [:model, :connection_type],
+    case_sensitive: false,
+    message: "with same model and connection type already exists for this user"
+  }
+
+  # Normalize text before validation (so comparisons ignore case/spacing)
+  before_validation :normalize_text_fields
+
+  private
+
+  def normalize_text_fields
+    self.brand = brand.strip.downcase if brand.present?
+    self.model = model.strip.downcase if model.present?
+    self.connection_type = connection_type.strip.downcase if connection_type.present?
+  end
 end
+
+
