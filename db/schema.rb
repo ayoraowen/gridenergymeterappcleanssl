@@ -10,7 +10,19 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_10_16_173907) do
+ActiveRecord::Schema[8.0].define(version: 2025_11_05_141707) do
+  create_table "behaviors", force: :cascade do |t|
+    t.integer "meter_id", null: false
+    t.string "title"
+    t.text "description"
+    t.text "symptoms"
+    t.text "solutions"
+    t.string "reported_by"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["meter_id"], name: "index_behaviors_on_meter_id"
+  end
+
   create_table "meters", force: :cascade do |t|
     t.string "brand"
     t.string "model"
@@ -31,5 +43,6 @@ ActiveRecord::Schema[8.0].define(version: 2025_10_16_173907) do
     t.datetime "updated_at", null: false
   end
 
+  add_foreign_key "behaviors", "meters"
   add_foreign_key "meters", "users"
 end
