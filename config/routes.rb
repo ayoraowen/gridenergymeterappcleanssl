@@ -20,6 +20,8 @@ Rails.application.routes.draw do
 
   get '/meters', to: 'meters#index'
 
+  post '/behaviors', to: 'behaviors#create'
+
   get "/me", to: "sessions#me"
 
 

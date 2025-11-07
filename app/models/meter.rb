@@ -1,5 +1,6 @@
 class Meter < ApplicationRecord
   belongs_to :user
+  has_many :behaviors, dependent: :destroy
 
 #   validates :brand, uniqueness: {
 #     scope: [:model, :connection_type, :user_id],

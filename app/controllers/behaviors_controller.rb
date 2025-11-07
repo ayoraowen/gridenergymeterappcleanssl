@@ -1,0 +1,64 @@
+class BehaviorsController < ApplicationController
+  
+  # GET /behaviors
+  def index
+   
+  end
+
+  # GET /behaviors/1
+  def show
+  end
+
+  # GET /behaviors/new
+  def new
+   
+  end
+
+  # GET /behaviors/1/edit
+  def edit
+  end
+
+  def current_user
+    Rails.logger.info "✅ Session user_id set to: #{session[:user_id]}"
+    @current_user ||= User.find_by(id: session[:user_id]) if session[:user_id]
+  end
+
+  # POST /behaviors
+  def create
+    
+        behavior = current_user.behaviors.new(behavior_params)
+        if behavior.save
+            render json: behavior, status: :created
+        else
+            render json: { errors: behavior.errors.full_messages }, status: :unprocessable_entity
+        end
+    
+  end
+
+  # PATCH/PUT /behaviors/1
+  def update
+    if @behavior.update(behavior_params)
+      redirect_to @behavior, notice: 'Behavior was successfully updated.'
+    else
+      render :edit
+    end
+  end
+
+  # DELETE /behaviors/1
+  def destroy
+    @behavior.destroy
+    redirect_to behaviors_url, notice: 'Behavior was successfully destroyed.'
+  end
+
+  private
+
+  # Use callbacks to share common setup or constraints between actions.
+  # def set_behavior
+  #   @behavior = Behavior.find(params[:id])
+  # end
+
+  # Only allow a list of trusted parameters through.
+  def behavior_params
+    params.require(:behavior).permit(:title, :description, :reported_by, :meter_id, symptoms: [], solutions: [])
+  end
+end

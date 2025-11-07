@@ -5,5 +5,6 @@ class User < ApplicationRecord
     validates :email, uniqueness: true
 
     has_many :meters, dependent: :destroy
+    has_many :behaviors, dependent: :destroy
 
 end
