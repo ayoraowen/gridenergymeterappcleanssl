@@ -59,6 +59,6 @@ class BehaviorsController < ApplicationController
 
   # Only allow a list of trusted parameters through.
   def behavior_params
-    params.require(:behavior).permit(:title, :description, :reported_by, :meter_id, symptoms: [], solutions: [])
+    params.require(:behavior).permit(:title, :description, :reported_by, :meter_id, symptoms: [], solutions: [])#discovered that the order of .permit parameters is specific, it seems you cannot put a non-array parameter after an array parameter eg. putting :meter_id after solutions: [] caused a syntax error [unexpected ')'; expected a value in the hash literal|     ^ expected a `=>` between the hash key and value]
   end
 end
