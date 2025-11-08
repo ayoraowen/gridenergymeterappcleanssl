@@ -2,7 +2,8 @@ class BehaviorsController < ApplicationController
   
   # GET /behaviors
   def index
-   
+    behaviors = Behavior.all
+    render json: behaviors, include: [:meter, :user] , status: :ok
   end
 
   # GET /behaviors/1
