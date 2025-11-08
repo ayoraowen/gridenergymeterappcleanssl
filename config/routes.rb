@@ -22,6 +22,8 @@ Rails.application.routes.draw do
 
   post '/behaviors', to: 'behaviors#create'
 
+  get '/behaviors', to: 'behaviors#index'
+
   get "/me", to: "sessions#me"
 
 
