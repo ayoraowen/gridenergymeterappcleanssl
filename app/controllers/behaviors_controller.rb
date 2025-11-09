@@ -8,6 +8,12 @@ class BehaviorsController < ApplicationController
 
   # GET /behaviors/1
   def show
+    behavior = Behavior.find(params[:id])
+    if behavior 
+      render json: behavior, include: [:meter, :user], status: :ok
+    else
+      render json: { error: 'Behavior not found' }, status: :not_found
+    end
   end
 
   # GET /behaviors/new
