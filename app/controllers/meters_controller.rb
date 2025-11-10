@@ -99,7 +99,7 @@ class MetersController < ApplicationController
   end
 
   def index
-    meters = Meter.all
+    meters = Meter.all.sort_by { |m| [m.brand.downcase, m.model.downcase, m.connection_type.downcase] }
     render json: meters, status: :ok
   end
 
