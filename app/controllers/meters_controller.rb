@@ -108,7 +108,7 @@ class MetersController < ApplicationController
   private
 
   def meter_params
-    params.require(:meter).permit(:brand, :model, :connection_type, features: [])
+    params.require(:meter).permit(:brand, :model, :connection_type, :year_of_manufacture, features: [])
   end
 
 
