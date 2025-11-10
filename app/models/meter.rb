@@ -19,6 +19,15 @@ class Meter < ApplicationRecord
     message: "with same model and connection type already exists for this user"
   }
 
+  validates :year_of_manufacture,
+            presence: true,
+            numericality: {
+              only_integer: true,
+              greater_than_or_equal_to: 1980,
+              less_than_or_equal_to: Time.current.year,
+              message: "must be between 1980 and the current year"
+            }
+
   # Normalize text before validation (so comparisons ignore case/spacing)
   before_validation :normalize_text_fields
 
