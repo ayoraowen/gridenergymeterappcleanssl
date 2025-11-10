@@ -74,12 +74,14 @@ class MetersController < ApplicationController
     brand = meter_params[:brand].to_s.strip.downcase
     model = meter_params[:model].to_s.strip.downcase
     connection_type = meter_params[:connection_type].to_s.strip.downcase
+    year = meter_params[:year_of_manufacture].to_s.strip.presence #to normalize it like the other fields (e.g. ensure it’s a number (BEING HANDLED IN MODEL VALIDATION) or strip spaces)
 
     # Global check (not scoped to current_user)
     existing_meter = Meter.find_by(
       brand: brand,
       model: model,
       connection_type: connection_type
+      year_of_manufacture: year
     )
 
     if existing_meter
