@@ -37,6 +37,7 @@ class Meter < ApplicationRecord
     self.brand = brand.strip.downcase if brand.present?
     self.model = model.strip.downcase if model.present?
     self.connection_type = connection_type.strip.downcase if connection_type.present?
+    #self.year_of_manufacture = year_of_manufacture.to_s.strip.presence if year_of_manufacture.present?
   end
 end
 
