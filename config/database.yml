@@ -26,7 +26,8 @@ test:
 production:
   primary:
     <<: *default
-    database: storage/production.sqlite3
+    # database: storage/production.sqlite3
+    database: <%= ENV.fetch("DATABASE_URL") { "db/production.sqlite3" } %>
   cache:
     <<: *default
     database: storage/production_cache.sqlite3

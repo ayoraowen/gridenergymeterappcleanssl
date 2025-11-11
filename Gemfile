@@ -11,7 +11,7 @@ gem "puma", ">= 5.0"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
 
-gem "activerecord-libsql-adapter", git: "https://github.com/tursodatabase/libsql-activerecord.git"
+gem "activerecord-libsql-adapter", git: "https://github.com/tursodatabase/libsql-activerecord.git", branch: "main"
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 gem "bcrypt", "~> 3.1.7"
