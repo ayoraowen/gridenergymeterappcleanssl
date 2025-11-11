@@ -20,7 +20,7 @@ class Meter < ApplicationRecord
   }
 
   validates :year_of_manufacture,
-            allow nil: true,#presence: true,#or allow nil: true
+            allow_nil: true,#presence: true,#or allow nil: true
             numericality: {
               only_integer: true,
               greater_than_or_equal_to: 1980,
