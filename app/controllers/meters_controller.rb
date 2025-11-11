@@ -80,7 +80,7 @@ class MetersController < ApplicationController
     existing_meter = Meter.find_by(
       brand: brand,
       model: model,
-      connection_type: connection_type
+      connection_type: connection_type,
       year_of_manufacture: year
     )
 
