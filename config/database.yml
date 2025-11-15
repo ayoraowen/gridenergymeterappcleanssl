@@ -5,6 +5,7 @@
 #   gem "sqlite3"
 #
 default: &default
+  # adapter: libsql
   adapter: sqlite3
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
   timeout: 5000
@@ -12,6 +13,11 @@ default: &default
 development:
   <<: *default
   database: storage/development.sqlite3
+  #testing libsql db
+  # adapter: libsql
+  # url: <%= ENV["TURSO_DATABASE_URL"] %>
+  # auth_token: <%= ENV["TURSO_AUTH_TOKEN"] %>
+  # path: "storage/development.db"
 
 # Warning: The database defined as "test" will be erased and
 # re-generated from your development database when you run "rake".
@@ -26,9 +32,12 @@ test:
 production:
   primary:
     <<: *default
-    adapter: sqlite3
-    # database: storage/production.sqlite3
-    database: <%= ENV.fetch("DATABASE_URL") { "db/production.sqlite3" } %>
+    # adapter: libsql
+    # url: <%= ENV["DATABASE_URL"] %>
+    # auth_token: <%= ENV["TURSO_AUTH_TOKEN"] %>
+    database: storage/production.sqlite3
+    # database: <%= ENV.fetch("DATABASE_URL") { "db/production.sqlite3" } %>
+    # path: "db/production.sqlite3"
   cache:
     <<: *default
     database: storage/production_cache.sqlite3
