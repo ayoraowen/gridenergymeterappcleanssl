@@ -105,6 +105,16 @@ class MetersController < ApplicationController
     render json: meters, status: :ok
   end
 
+  # GET /meters/1
+  def show
+    meter = Meter.find_by(id: params[:id])
+    if meter
+      render json: meter, status: :ok
+    else
+      render json: { error: "Meter not found." }, status: :not_found
+    end
+  end
+
   private
 
   def meter_params
