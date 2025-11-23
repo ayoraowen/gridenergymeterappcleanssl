@@ -115,6 +115,19 @@ class MetersController < ApplicationController
     end
   end
 
+  def update
+    meter = Meter.find_by(id: params[:id])
+    if meter
+      if meter.update(meter_params)
+        render json: meter, status: :ok
+      else
+        render json: { errors: meter.errors.full_messages }, status: :unprocessable_entity
+      end
+    else
+      render json: { error: "Meter not found." }, status: :not_found
+    end
+  end
+
   private
 
   def meter_params
