@@ -22,6 +22,8 @@ Rails.application.routes.draw do
 
   get '/meters/:id', to: 'meters#show', as: 'meter'
 
+  put '/meters/:id', to: 'meters#update'
+
   post '/behaviors', to: 'behaviors#create'
 
   get '/behaviors', to: 'behaviors#index'
