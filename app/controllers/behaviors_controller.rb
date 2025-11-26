@@ -1,71 +1,172 @@
 class BehaviorsController < ApplicationController
-  
-  # GET /behaviors
+# Original methods before Turso integration  
+  # # GET /behaviors
+  # def index
+  #   behaviors = Behavior.all
+  #   render json: behaviors, include: [:meter, :user] , status: :ok
+  # end
+
+  # # GET /behaviors/1
+  # def show
+  #   behavior = Behavior.find(params[:id])
+  #   if behavior 
+  #     render json: behavior, include: [:meter, :user], status: :ok
+  #   else
+  #     render json: { error: 'Behavior not found' }, status: :not_found
+  #   end
+  # end
+
+  # # GET /behaviors/new
+  # def new
+   
+  # end
+
+  # # GET /behaviors/1/edit
+  # def edit
+  # end
+
+  # def current_user
+  #   Rails.logger.info "✅ Session user_id set to: #{session[:user_id]}"
+  #   @current_user ||= User.find_by(id: session[:user_id]) if session[:user_id]
+  # end
+
+  # # POST /behaviors
+  # def create
+    
+  #       behavior = current_user.behaviors.new(behavior_params)
+  #       if behavior.save
+  #           render json: behavior, status: :created
+  #       else
+  #           render json: { errors: behavior.errors.full_messages }, status: :unprocessable_entity
+  #       end
+    
+  # end
+
+  # # PATCH/PUT /behaviors/1
+  # def update
+  #   if @behavior.update(behavior_params)
+  #     redirect_to @behavior, notice: 'Behavior was successfully updated.'
+  #   else
+  #     render :edit
+  #   end
+  # end
+
+  # # DELETE /behaviors/1
+  # def destroy
+  #   @behavior.destroy
+  #   redirect_to behaviors_url, notice: 'Behavior was successfully destroyed.'
+  # end
+
+  # private
+
+  # # Use callbacks to share common setup or constraints between actions.
+  # # def set_behavior
+  # #   @behavior = Behavior.find(params[:id])
+  # # end
+
+  # # Only allow a list of trusted parameters through.
+  # def behavior_params
+  #   params.require(:behavior).permit(:title, :description, :reported_by, :meter_id, symptoms: [], solutions: [])#discovered that the order of .permit parameters is specific, it seems you cannot put a non-array parameter after an array parameter eg. putting :meter_id after solutions: [] caused a syntax error [unexpected ')'; expected a value in the hash literal|     ^ expected a `=>` between the hash key and value]
+  # end
+
+# End of Original methods before Turso integration
+
+# GET /behaviors
   def index
-    behaviors = Behavior.all
-    render json: behaviors, include: [:meter, :user] , status: :ok
+    behaviors = fetch_behaviors_from_turso
+    render json: behaviors.sort_by { |b| b[:title].downcase }, include: [:meter, :user], status: :ok
   end
 
   # GET /behaviors/1
   def show
-    behavior = Behavior.find(params[:id])
-    if behavior 
+    behavior = fetch_behavior_from_turso(params[:id])
+    if behavior
       render json: behavior, include: [:meter, :user], status: :ok
     else
       render json: { error: 'Behavior not found' }, status: :not_found
     end
   end
 
-  # GET /behaviors/new
-  def new
-   
-  end
-
-  # GET /behaviors/1/edit
-  def edit
-  end
-
-  def current_user
-    Rails.logger.info "✅ Session user_id set to: #{session[:user_id]}"
-    @current_user ||= User.find_by(id: session[:user_id]) if session[:user_id]
-  end
-
   # POST /behaviors
   def create
-    
-        behavior = current_user.behaviors.new(behavior_params)
-        if behavior.save
-            render json: behavior, status: :created
-        else
-            render json: { errors: behavior.errors.full_messages }, status: :unprocessable_entity
-        end
-    
-  end
+    b_params = behavior_params.dup
+    b_params[:symptoms] = (b_params[:symptoms] || []).to_json
+    b_params[:solutions] = (b_params[:solutions] || []).to_json
 
-  # PATCH/PUT /behaviors/1
-  def update
-    if @behavior.update(behavior_params)
-      redirect_to @behavior, notice: 'Behavior was successfully updated.'
-    else
-      render :edit
+    sql = <<~SQL
+      INSERT INTO behaviors (title, description, reported_by, meter_id, symptoms, solutions, user_id, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    SQL
+
+    begin
+      TursoClient.run(sql, [
+        b_params[:title],
+        b_params[:description],
+        b_params[:reported_by],
+        b_params[:meter_id],
+        b_params[:symptoms],
+        b_params[:solutions],
+        current_user.id
+      ])
+    rescue => e
+      Rails.logger.error "Failed to push Behavior to Turso: #{e.message}"
+      return render json: { error: "Failed to create behavior in remote database" }, status: 500
     end
-  end
 
-  # DELETE /behaviors/1
-  def destroy
-    @behavior.destroy
-    redirect_to behaviors_url, notice: 'Behavior was successfully destroyed.'
+    # Save locally only if Turso insert succeeded
+    behavior = current_user.behaviors.new(behavior_params)
+    behavior.save(validate: false)
+
+    render json: behavior, status: :created
   end
 
   private
 
-  # Use callbacks to share common setup or constraints between actions.
-  # def set_behavior
-  #   @behavior = Behavior.find(params[:id])
-  # end
-
-  # Only allow a list of trusted parameters through.
-  def behavior_params
-    params.require(:behavior).permit(:title, :description, :reported_by, :meter_id, symptoms: [], solutions: [])#discovered that the order of .permit parameters is specific, it seems you cannot put a non-array parameter after an array parameter eg. putting :meter_id after solutions: [] caused a syntax error [unexpected ')'; expected a value in the hash literal|     ^ expected a `=>` between the hash key and value]
+  def current_user
+    @current_user ||= User.find_by(id: session[:user_id]) if session[:user_id]
   end
+
+  # Strong params
+  def behavior_params
+    params.require(:behavior).permit(:title, :description, :reported_by, :meter_id, symptoms: [], solutions: [])
+  end
+
+  # Fetch all behaviors from Turso
+  def fetch_behaviors_from_turso
+    sql = "SELECT * FROM behaviors"
+    fetch_from_turso(sql)
+  end
+
+  # Fetch single behavior from Turso
+  def fetch_behavior_from_turso(id)
+    sql = "SELECT * FROM behaviors WHERE id = ? LIMIT 1"
+    fetch_from_turso(sql, [id]).first
+  end
+
+  # Generalized Turso fetch helper
+  def fetch_from_turso(sql, params = [])
+    begin
+      result = TursoClient.run(sql, params)
+      rows = result.dig("results", 0, "response", "result", "rows") || []
+      cols_info = result.dig("results", 0, "response", "result", "cols") || []
+
+      rows.map do |r|
+        behavior_hash = {}
+        r.each_with_index do |col, idx|
+          col_name = cols_info[idx]["name"].to_sym
+          behavior_hash[col_name] = col["value"]
+        end
+
+        # Deserialize arrays
+        behavior_hash[:symptoms] = JSON.parse(behavior_hash[:symptoms] || "[]") rescue []
+        behavior_hash[:solutions] = JSON.parse(behavior_hash[:solutions] || "[]") rescue []
+
+        behavior_hash
+      end
+    rescue => e
+      Rails.logger.error "Turso fetch behaviors failed: #{e.message}"
+      []
+    end
+  end
+
 end
