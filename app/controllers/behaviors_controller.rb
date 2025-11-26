@@ -71,17 +71,122 @@ class BehaviorsController < ApplicationController
 
 # End of Original methods before Turso integration
 
+#The below implementation upon testing I realized doesnt nest user and meter object to behavior because include: [:meter, :user] are only recognised by ActiveRecord but we are not using Active Record 
+# GET /behaviors
+  # def index
+  #   behaviors = fetch_behaviors_from_turso
+  #   render json: behaviors.sort_by { |b| b[:title].downcase }, include: [:meter, :user], status: :ok
+  # end
+
+  # # GET /behaviors/1
+  # def show
+  #   behavior = fetch_behavior_from_turso(params[:id])
+  #   if behavior
+  #     render json: behavior, include: [:meter, :user], status: :ok
+  #   else
+  #     render json: { error: 'Behavior not found' }, status: :not_found
+  #   end
+  # end
+
+  # # POST /behaviors
+  # def create
+  #   b_params = behavior_params.dup
+  #   b_params[:symptoms] = (b_params[:symptoms] || []).to_json
+  #   b_params[:solutions] = (b_params[:solutions] || []).to_json
+
+  #   sql = <<~SQL
+  #     INSERT INTO behaviors (title, description, reported_by, meter_id, symptoms, solutions, user_id, created_at, updated_at)
+  #     VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+  #   SQL
+
+  #   begin
+  #     TursoClient.run(sql, [
+  #       b_params[:title],
+  #       b_params[:description],
+  #       b_params[:reported_by],
+  #       b_params[:meter_id],
+  #       b_params[:symptoms],
+  #       b_params[:solutions],
+  #       current_user.id
+  #     ])
+  #   rescue => e
+  #     Rails.logger.error "Failed to push Behavior to Turso: #{e.message}"
+  #     return render json: { error: "Failed to create behavior in remote database" }, status: 500
+  #   end
+
+  #   # Save locally only if Turso insert succeeded
+  #   behavior = current_user.behaviors.new(behavior_params)
+  #   behavior.save(validate: false)
+
+  #   render json: behavior, status: :created
+  # end
+
+  # private
+
+  # def current_user
+  #   @current_user ||= User.find_by(id: session[:user_id]) if session[:user_id]
+  # end
+
+  # # Strong params
+  # def behavior_params
+  #   params.require(:behavior).permit(:title, :description, :reported_by, :meter_id, symptoms: [], solutions: [])
+  # end
+
+  # # Fetch all behaviors from Turso
+  # def fetch_behaviors_from_turso
+  #   sql = "SELECT * FROM behaviors"
+  #   fetch_from_turso(sql)
+  # end
+
+  # # Fetch single behavior from Turso
+  def fetch_behavior_from_turso(id)
+    sql = "SELECT * FROM behaviors WHERE id = ? LIMIT 1"
+    fetch_from_turso(sql, [id]).first
+  end
+
+  # # Generalized Turso fetch helper
+  # def fetch_from_turso(sql, params = [])
+  #   begin
+  #     result = TursoClient.run(sql, params)
+  #     rows = result.dig("results", 0, "response", "result", "rows") || []
+  #     cols_info = result.dig("results", 0, "response", "result", "cols") || []
+
+  #     rows.map do |r|
+  #       behavior_hash = {}
+  #       r.each_with_index do |col, idx|
+  #         col_name = cols_info[idx]["name"].to_sym
+  #         behavior_hash[col_name] = col["value"]
+  #       end
+
+  #       # Deserialize arrays
+  #       behavior_hash[:symptoms] = JSON.parse(behavior_hash[:symptoms] || "[]") rescue []
+  #       behavior_hash[:solutions] = JSON.parse(behavior_hash[:solutions] || "[]") rescue []
+
+  #       behavior_hash
+  #     end
+  #   rescue => e
+  #     Rails.logger.error "Turso fetch behaviors failed: #{e.message}"
+  #     []
+  #   end
+  # end
+
 # GET /behaviors
   def index
-    behaviors = fetch_behaviors_from_turso
-    render json: behaviors.sort_by { |b| b[:title].downcase }, include: [:meter, :user], status: :ok
+    behaviors = fetch_behaviors_with_associations
+    render json: behaviors.sort_by { |b| b[:title].downcase }, status: :ok
   end
 
   # GET /behaviors/1
   def show
     behavior = fetch_behavior_from_turso(params[:id])
     if behavior
-      render json: behavior, include: [:meter, :user], status: :ok
+      # Attach associated user & meter
+      user = fetch_users_from_turso([behavior[:user_id]]).first
+      meter = fetch_meters_from_turso([behavior[:meter_id]]).first
+      behavior[:user] = user
+      behavior[:meter] = meter
+
+      render json: behavior, status: :ok
     else
       render json: { error: 'Behavior not found' }, status: :not_found
     end
@@ -122,6 +227,7 @@ class BehaviorsController < ApplicationController
 
   private
 
+  # Current logged-in user
   def current_user
     @current_user ||= User.find_by(id: session[:user_id]) if session[:user_id]
   end
@@ -131,19 +237,50 @@ class BehaviorsController < ApplicationController
     params.require(:behavior).permit(:title, :description, :reported_by, :meter_id, symptoms: [], solutions: [])
   end
 
-  # Fetch all behaviors from Turso
+  # --- Fetch helpers ---
+  
+  # Fetch all behaviors and attach associated user & meter
+  def fetch_behaviors_with_associations
+    behaviors = fetch_behaviors_from_turso
+
+    user_ids = behaviors.map { |b| b[:user_id] }.compact.uniq
+    meter_ids = behaviors.map { |b| b[:meter_id] }.compact.uniq
+
+    users = fetch_users_from_turso(user_ids).index_by { |u| u[:id] }
+    meters = fetch_meters_from_turso(meter_ids).index_by { |m| m[:id] }
+
+    # Merge nested objects
+    behaviors.each do |b|
+      b[:user] = users[b[:user_id]]
+      b[:meter] = meters[b[:meter_id]]
+    end
+
+    behaviors
+  end
+
+  # Fetch behaviors from Turso
   def fetch_behaviors_from_turso
     sql = "SELECT * FROM behaviors"
     fetch_from_turso(sql)
   end
 
-  # Fetch single behavior from Turso
-  def fetch_behavior_from_turso(id)
-    sql = "SELECT * FROM behaviors WHERE id = ? LIMIT 1"
-    fetch_from_turso(sql, [id]).first
+  # Fetch users in bulk from Turso
+  def fetch_users_from_turso(ids)
+    return [] if ids.empty?
+    placeholders = ids.map { "?" }.join(", ")
+    sql = "SELECT * FROM users WHERE id IN (#{placeholders})"
+    fetch_from_turso(sql, ids)
   end
 
-  # Generalized Turso fetch helper
+  # Fetch meters in bulk from Turso
+  def fetch_meters_from_turso(ids)
+    return [] if ids.empty?
+    placeholders = ids.map { "?" }.join(", ")
+    sql = "SELECT * FROM meters WHERE id IN (#{placeholders})"
+    fetch_from_turso(sql, ids)
+  end
+
+  # Generic fetch helper from Turso
   def fetch_from_turso(sql, params = [])
     begin
       result = TursoClient.run(sql, params)
@@ -151,22 +288,21 @@ class BehaviorsController < ApplicationController
       cols_info = result.dig("results", 0, "response", "result", "cols") || []
 
       rows.map do |r|
-        behavior_hash = {}
+        hash = {}
         r.each_with_index do |col, idx|
           col_name = cols_info[idx]["name"].to_sym
-          behavior_hash[col_name] = col["value"]
+          hash[col_name] = col["value"]
         end
-
-        # Deserialize arrays
-        behavior_hash[:symptoms] = JSON.parse(behavior_hash[:symptoms] || "[]") rescue []
-        behavior_hash[:solutions] = JSON.parse(behavior_hash[:solutions] || "[]") rescue []
-
-        behavior_hash
+        # Deserialize JSON arrays
+        hash[:symptoms] = JSON.parse(hash[:symptoms] || "[]") rescue []
+        hash[:solutions] = JSON.parse(hash[:solutions] || "[]") rescue []
+        hash
       end
     rescue => e
-      Rails.logger.error "Turso fetch behaviors failed: #{e.message}"
+      Rails.logger.error "Turso fetch failed: #{e.message}"
       []
     end
   end
+
 
 end
