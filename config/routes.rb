@@ -30,6 +30,8 @@ Rails.application.routes.draw do
 
   get '/behaviors/:id', to: 'behaviors#show', as: 'behavior'
 
+  put '/behaviors/:id', to: 'behaviors#update'
+
   get "/me", to: "sessions#me"
 
 
