@@ -225,6 +225,54 @@ class BehaviorsController < ApplicationController
     render json: behavior, status: :created
   end
 
+  def update
+  behavior = fetch_behavior_from_turso(params[:id])
+  return render json: { error: "Behavior not found" }, status: :not_found unless behavior
+
+  # Prepare update params
+  b_params = behavior_params.dup
+  b_params[:symptoms] = (b_params[:symptoms] || []).to_json
+  b_params[:solutions] = (b_params[:solutions] || []).to_json
+
+  sql = <<~SQL
+    UPDATE behaviors
+    SET title = ?, description = ?, reported_by = ?, meter_id = ?, 
+        symptoms = ?, solutions = ?, updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+  SQL
+
+  begin
+    TursoClient.run(sql, [
+      b_params[:title],
+      b_params[:description],
+      b_params[:reported_by],
+      b_params[:meter_id],
+      b_params[:symptoms],
+      b_params[:solutions],
+      params[:id]
+    ])
+  rescue => e
+    Rails.logger.error "Failed to update Behavior in Turso: #{e.message}"
+    return render json: { error: "Failed to update behavior in remote DB" }, status: 500
+  end
+
+  # Mirror update locally (no validation)
+  local_behavior = Behavior.find_by(id: params[:id])
+  if local_behavior
+    local_behavior.update_columns(behavior_params.to_h)
+  end
+
+  # Fetch fresh updated version from Turso
+  updated = fetch_behavior_from_turso(params[:id])
+
+  # Attach associations
+  updated[:user] = fetch_users_from_turso([updated[:user_id]]).first
+  updated[:meter] = fetch_meters_from_turso([updated[:meter_id]]).first
+
+  render json: updated, status: :ok
+end
+
+
   private
 
   # Current logged-in user
