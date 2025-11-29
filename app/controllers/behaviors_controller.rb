@@ -247,8 +247,8 @@ class BehaviorsController < ApplicationController
       b_params[:description],
       b_params[:reported_by],
       b_params[:meter_id],
-      b_params[:symptoms],
-      b_params[:solutions],
+      b_params[:symptoms],#.to_json,
+      b_params[:solutions],#//.to_json,
       params[:id]
     ])
   rescue => e
@@ -259,7 +259,14 @@ class BehaviorsController < ApplicationController
   # Mirror update locally (no validation)
   local_behavior = Behavior.find_by(id: params[:id])
   if local_behavior
-    local_behavior.update_columns(behavior_params.to_h)
+    local_behavior.update_columns(
+      title: params[:title],
+    description: params[:description],
+    reported_by: params[:reported_by],
+    meter_id: params[:meter_id],
+    symptoms: params[:symptoms].to_json,
+    solutions: params[:solutions].to_json   
+    )
   end
 
   # Fetch fresh updated version from Turso
