@@ -98,7 +98,7 @@ class UsersController < ApplicationController
 
     @user.save(validate: false)
 
-    token = JwtService.encode(user_id: @user.id)
+    token = JwtService.encode({user_id: @user.id})
     render json: { message: "User created", token:, user: @user.as_json(only: [:id, :first_name, :last_name, :email]) }, status: :created
   end
 

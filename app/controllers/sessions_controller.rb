@@ -147,7 +147,7 @@ class SessionsController < ApplicationController
     # Mirror locally (optional)
     mirror_local_user(remote_user)
 
-    token = JwtService.encode(user_id: user.id)
+    token = JwtService.encode({user_id: user.id})#LATER DISCOVERED THIS IS WHERE THE ERROR WAS COMING FROM, HAD NOT PUT ARGUMENT IN A HASH
     render json: {
       message: "Login successful",
       token: token,
