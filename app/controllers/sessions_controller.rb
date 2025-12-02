@@ -156,6 +156,50 @@ class SessionsController < ApplicationController
   end
 
   # ... fetch_user_from_turso and mirror_local_user methods unchanged
+
+    private
+
+  ###
+  # 🔥 Fix: Works with all Turso row formats
+  ###
+  def fetch_user_from_turso(email)
+  sql = <<~SQL
+    SELECT id, first_name, last_name, email, password_digest
+    FROM users
+    WHERE email = ?
+    LIMIT 1
+  SQL
+
+  result = TursoClient.run(sql, [email])
+  Rails.logger.info "🔍 Parsed Turso result: #{result.inspect}"
+
+  # Navigate real structure
+  rows = result
+           .dig("results", 0, "response", "result", "rows")
+
+  return nil if rows.nil? || rows.empty?
+
+  flat = rows.first.map { |col| col["value"] }
+
+  {
+    id: flat[0].to_i,
+    first_name: flat[1],
+    last_name: flat[2],
+    email: flat[3],
+    password_digest: flat[4]
+  }
+rescue => e
+  Rails.logger.error "❌ fetch_user_from_turso failed: #{e.message}"
+  nil
+end
+
+
+
+  def mirror_local_user(hash)
+    user = User.find_or_initialize_by(id: hash[:id])
+    user.assign_attributes(hash)
+    user.save(validate: false)
+  end
 end
 
       
