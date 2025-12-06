@@ -568,7 +568,9 @@ class MetersController < ApplicationController
     end
 
     # Mirror locally
-    meter.update_columns(meter_params.to_h)
+    # meter.update_columns(meter_params.to_h)
+    meter.update_columns(meter_params.to_h.merge(features: meter_params[:features].to_json))
+
 
     render json: meter, status: :ok
   end
