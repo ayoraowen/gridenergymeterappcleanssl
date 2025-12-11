@@ -423,10 +423,18 @@ class BehaviorsController < ApplicationController
     behavior = fetch_behavior_from_turso(params[:id])
     return render json: { error: "Behavior not found" }, status: :not_found unless behavior
 
+    # 🔍 DEBUG LOGGING — check values coming from Turso and JWT
+  Rails.logger.info "==== OWNERSHIP CHECK ===="
+  Rails.logger.info "Behavior user_id (from Turso): #{behavior[:user_id].inspect}"
+  Rails.logger.info "Current user id (from JWT):    #{current_user.id.inspect}"
+  Rails.logger.info "=========================="
+
+
+
     # Enforce ownership
-    # if behavior[:user_id] != current_user.id
-    #   return render json: { error: "Not authorized" }, status: :forbidden
-    # end
+    if behavior[:user_id].to_i != current_user.id
+      return render json: { error: "Not authorized" }, status: :forbidden
+    end
 
     b_params = behavior_params.dup
     b_params[:symptoms]  = (b_params[:symptoms]  || []).to_json
