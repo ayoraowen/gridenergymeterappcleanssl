@@ -404,7 +404,7 @@ class BehaviorsController < ApplicationController
         b_params[:meter_id],
         b_params[:symptoms],
         b_params[:solutions],
-        @current_user.id
+        current_user.id
       ])
     rescue => e
       Rails.logger.error "Failed to push Behavior to Turso: #{e.message}"
@@ -412,7 +412,7 @@ class BehaviorsController < ApplicationController
     end
 
     # Mirror locally
-    behavior = @current_user.behaviors.new(behavior_params)
+    behavior = current_user.behaviors.new(behavior_params)
     behavior.save(validate: false)
 
     render json: behavior, status: :created
@@ -424,9 +424,9 @@ class BehaviorsController < ApplicationController
     return render json: { error: "Behavior not found" }, status: :not_found unless behavior
 
     # Enforce ownership
-    if behavior[:user_id] != @current_user.id
-      return render json: { error: "Not authorized" }, status: :forbidden
-    end
+    # if behavior[:user_id] != current_user.id
+    #   return render json: { error: "Not authorized" }, status: :forbidden
+    # end
 
     b_params = behavior_params.dup
     b_params[:symptoms]  = (b_params[:symptoms]  || []).to_json
@@ -476,23 +476,23 @@ class BehaviorsController < ApplicationController
 
   private
 
-  # ---------------------- JWT AUTH ----------------------
+  # ---------------------- JWT AUTH ----------------------NOT NEEDED AS ITS HANDLED IN APPLICATION CONTROLLER NOW
 
-  def authenticate_request
-    header = request.headers["Authorization"]
+  # def authenticate_request
+  #   header = request.headers["Authorization"]
 
-    return render json: { error: "Missing token" }, status: :unauthorized unless header
+  #   return render json: { error: "Missing token" }, status: :unauthorized unless header
 
-    token = header.split(" ").last
+  #   token = header.split(" ").last
 
-    begin
-      decoded = JwtService.decode(token)
-      @current_user = User.find(decoded[:user_id])
-    rescue => e
-      Rails.logger.error "JWT decode failed: #{e.message}"
-      return render json: { error: "Invalid or expired token" }, status: :unauthorized
-    end
-  end
+  #   begin
+  #     decoded = JwtService.decode(token)
+  #     @current_user = User.find(decoded[:user_id])
+  #   rescue => e
+  #     Rails.logger.error "JWT decode failed: #{e.message}"
+  #     return render json: { error: "Invalid or expired token" }, status: :unauthorized
+  #   end
+  # end
 
   # ----------------------- PARAMS -----------------------
 
