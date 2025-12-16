@@ -522,8 +522,8 @@ class MetersController < ApplicationController
         meter.model,
         meter.connection_type,
         meter.year_of_manufacture,
+        meter.meter_type_code,
         meter.features.to_json,
-        meter.meter_type_code
       ])
     rescue => e
       Rails.logger.error "Failed to create meter on Turso: #{e.message}"
