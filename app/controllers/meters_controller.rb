@@ -522,7 +522,7 @@ class MetersController < ApplicationController
         meter.model,
         meter.connection_type,
         meter.year_of_manufacture,
-        meter.features.to_json
+        meter.features.to_json,
         meter.meter_type_code
       ])
     rescue => e
