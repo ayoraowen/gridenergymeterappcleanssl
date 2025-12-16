@@ -14,7 +14,7 @@ class Meter < ApplicationRecord
 
 
   validates :brand, uniqueness: {
-    scope: [:model, :connection_type],
+    scope: [:model, :connection_type, :meter_type_code],
     case_sensitive: false,
     message: "with same model and connection type already exists for this user"
   }
@@ -38,6 +38,7 @@ class Meter < ApplicationRecord
     self.model = model.strip.downcase if model.present?
     self.connection_type = connection_type.strip.downcase if connection_type.present?
     #self.year_of_manufacture = year_of_manufacture.to_s.strip.presence if year_of_manufacture.present?
+    self.meter_type_code = meter_type_code.strip.downcase if meter_type_code.present?
   end
 end
 

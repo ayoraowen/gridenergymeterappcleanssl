@@ -499,9 +499,10 @@ class MetersController < ApplicationController
     model = meter.model.strip.downcase
     conn  = meter.connection_type.strip.downcase
     year  = meter.year_of_manufacture.to_s.strip.presence
+    meter_type_code= meter.meter_type_code.to_s.strip.downcase
 
     # Duplicate check on Turso
-    if turso_meter_exists?(brand, model, conn, year)
+    if turso_meter_exists?(brand, model, conn, year, meter_type_code)
       return render json: {
         error: "Meter with same brand, model, connection type, and year already exists."
       }, status: :unprocessable_entity
@@ -510,8 +511,8 @@ class MetersController < ApplicationController
     # Insert into remote master Turso DB
     sql = <<~SQL
       INSERT INTO meters
-        (user_id, brand, model, connection_type, year_of_manufacture, features, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        (user_id, brand, model, connection_type, year_of_manufacture, meter_type_code, features, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
     SQL
 
     begin
@@ -522,6 +523,7 @@ class MetersController < ApplicationController
         meter.connection_type,
         meter.year_of_manufacture,
         meter.features.to_json
+        meter.meter_type_code
       ])
     rescue => e
       Rails.logger.error "Failed to create meter on Turso: #{e.message}"
@@ -549,7 +551,7 @@ class MetersController < ApplicationController
 
     sql = <<~SQL
       UPDATE meters
-      SET brand = ?, model = ?, connection_type = ?, year_of_manufacture = ?, features = ?, updated_at = CURRENT_TIMESTAMP
+      SET brand = ?, model = ?, connection_type = ?, year_of_manufacture = ?, features = ?, updated_at = CURRENT_TIMESTAMP, meter_type_code = ?
       WHERE id = ?
     SQL
 
@@ -560,6 +562,7 @@ class MetersController < ApplicationController
         meter.connection_type,
         meter.year_of_manufacture,
         meter.features.to_json,
+        meter.meter_type_code,
         meter.id
       ])
     rescue => e
@@ -578,21 +581,21 @@ class MetersController < ApplicationController
   private
 
   def meter_params
-    params.require(:meter).permit(:brand, :model, :connection_type, :year_of_manufacture, features: [])
+    params.require(:meter).permit(:brand, :model, :connection_type, :year_of_manufacture, :meter_type_code, features: [])
   end
 
   # -----------------------------------------------------------
   # Turso helpers
   # -----------------------------------------------------------
 
-  def turso_meter_exists?(brand, model, conn, year)
+  def turso_meter_exists?(brand, model, conn, year, meter_type_code)
     sql = <<~SQL
       SELECT id FROM meters
-      WHERE LOWER(brand)=? AND LOWER(model)=? AND LOWER(connection_type)=? AND year_of_manufacture=?
+      WHERE LOWER(brand)=? AND LOWER(model)=? AND LOWER(connection_type)=? AND year_of_manufacture=? AND LOWER(meter_type_code)=?
       LIMIT 1
     SQL
 
-    result = TursoClient.run(sql, [brand, model, conn, year])
+    result = TursoClient.run(sql, [brand, model, conn, year, meter_type_code])
     rows = result.dig("results", 0, "response", "result", "rows")
     rows.present? && rows.any?
   rescue => e
