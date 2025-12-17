@@ -34,11 +34,11 @@ class Meter < ApplicationRecord
   private
 
   def normalize_text_fields
-    self.brand = brand.strip.downcase if brand.present?
-    self.model = model.strip.downcase if model.present?
-    self.connection_type = connection_type.strip.downcase if connection_type.present?
+    self.brand = brand.strip if brand.present?#self.brand = brand.strip.downcase if brand.present?
+    self.model = model.strip if model.present?#self.model = model.strip.downcase if model.present?
+    self.connection_type = connection_type.strip if connection_type.present?#self.connection_type = connection_type.strip.downcase if connection_type.present?
     #self.year_of_manufacture = year_of_manufacture.to_s.strip.presence if year_of_manufacture.present?
-    self.meter_type_code = meter_type_code.strip.downcase if meter_type_code.present?
+    self.meter_type_code = meter_type_code.strip if meter_type_code.present?#self.meter_type_code = meter_type_code.strip.downcase if meter_type_code.present?
   end
 end
 

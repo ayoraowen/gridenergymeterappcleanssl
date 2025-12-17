@@ -495,11 +495,11 @@ class MetersController < ApplicationController
     return render json: { errors: meter.errors.full_messages }, status: :unprocessable_entity unless meter.valid?
 
     # Prepare normalized values
-    brand = meter.brand.strip.downcase
-    model = meter.model.strip.downcase
-    conn  = meter.connection_type.strip.downcase
+    brand = meter.brand.strip#.downcase
+    model = meter.model.strip#.downcase
+    conn  = meter.connection_type.strip#.downcase
     year  = meter.year_of_manufacture.to_s.strip.presence
-    meter_type_code= meter.meter_type_code.to_s.strip.downcase
+    meter_type_code= meter.meter_type_code.to_s.strip#.downcase
 
     # Duplicate check on Turso
     if turso_meter_exists?(brand, model, conn, year, meter_type_code)
