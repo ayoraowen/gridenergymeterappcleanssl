@@ -499,7 +499,7 @@ class MetersController < ApplicationController
     model = meter.model.strip#.downcase
     conn  = meter.connection_type.strip#.downcase
     year  = meter.year_of_manufacture.to_s.strip.presence
-    meter_type_code= meter.meter_type_code.to_s.strip#.downcase
+    meter_type_code= meter.meter_type_code.strip#.downcase
 
     # Duplicate check on Turso
     if turso_meter_exists?(brand, model, conn, year, meter_type_code)
