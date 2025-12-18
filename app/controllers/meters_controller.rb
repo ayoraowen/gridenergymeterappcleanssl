@@ -499,10 +499,13 @@ class MetersController < ApplicationController
     model = meter.model.strip#.downcase
     conn  = meter.connection_type.strip#.downcase
     year  = meter.year_of_manufacture.to_s.strip.presence
-    meter_type_code= meter.meter_type_code.strip#.downcase
+    # meter_type_code= meter.meter_type_code.strip#.downcase #u cannot .strip an optional field that may be nil
+    meter_type_code2 = meter.meter_type_code&.strip.presence #realising after several trials that turso db does not accept null for meter_type_code field, so making it empty string if nil
+
+    
 
     # Duplicate check on Turso
-    if turso_meter_exists?(brand, model, conn, year, meter_type_code)
+    if turso_meter_exists?(brand, model, conn, year, meter_type_code2)
       return render json: {
         error: "Meter with same brand, model, connection type, and year already exists."
       }, status: :unprocessable_entity
@@ -522,7 +525,8 @@ class MetersController < ApplicationController
         meter.model,
         meter.connection_type,
         meter.year_of_manufacture,
-        meter.meter_type_code,
+        # meter.meter_type_code,
+        meter_type_code2,
         meter.features.to_json,
       ])
     rescue => e
