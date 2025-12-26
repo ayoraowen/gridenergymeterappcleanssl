@@ -6,16 +6,17 @@
 #
 default: &default
   # adapter: libsql
-  adapter: sqlite3
+  adapter: postgresql
+  encoding: unicode
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
   timeout: 5000
 
 development:
   <<: *default
-  database: storage/development.sqlite3
+  # database: storage/development.sqlite3
   #testing libsql db
-  # adapter: libsql
-  # url: <%= ENV["TURSO_DATABASE_URL"] %>
+  adapter: postgresql
+  url: <%= ENV["SUPABASE_DATABASE_URL"] %>
   # auth_token: <%= ENV["TURSO_AUTH_TOKEN"] %>
   # path: "storage/development.db"
 
