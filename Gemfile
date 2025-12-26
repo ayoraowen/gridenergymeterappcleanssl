@@ -70,3 +70,5 @@ gem "httparty", "~> 0.20.0"
 gem "csv", "~> 3.1"
 
 gem "jwt", "~> 2.6"
+
+gem "pg", "~> 1.4"
