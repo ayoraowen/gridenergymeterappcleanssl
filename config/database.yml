@@ -19,6 +19,10 @@ development:
   url: <%= ENV["SUPABASE_DATABASE_URL"] %>
   # auth_token: <%= ENV["TURSO_AUTH_TOKEN"] %>
   # path: "storage/development.db"
+  username: owen
+  password: @Secret123
+  host: localhost
+  database: gridenergymeterapp_development
 
 # Warning: The database defined as "test" will be erased and
 # re-generated from your development database when you run "rake".
