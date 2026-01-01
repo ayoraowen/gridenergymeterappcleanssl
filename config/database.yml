@@ -19,10 +19,6 @@ development:
   url: <%= ENV["SUPABASE_DATABASE_URL"] %>
   # auth_token: <%= ENV["TURSO_AUTH_TOKEN"] %>
   # path: "storage/development.db"
-  username: owen
-  password: @Secret123
-  host: localhost
-  database: gridenergymeterapp_development
 
 # Warning: The database defined as "test" will be erased and
 # re-generated from your development database when you run "rake".
@@ -55,3 +51,31 @@ production:
     <<: *default
     database: storage/production_cable.sqlite3
     migrations_paths: db/cable_migrate
+
+# ## THE FOLLOWING IS THE LOCAL POSTGRESQL CONFIGURATION ##
+# default: &default
+#   adapter: postgresql
+#   encoding: unicode
+#   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+# development:
+#   <<: *default
+#   database: gridenergymeterapp_development
+#   username: owen
+#   password: "@Secret123"
+#   host: localhost
+
+# test:
+#   <<: *default
+#   database: gridenergymeterapp_test
+#   username: owen
+#   password: "@Secret123"
+#   host: localhost
+
+# production:
+#   <<: *default
+#   url: <%= ENV["SUPABASE_DATABASE_URL"] %>
+
+# ## END OF LOCAL POSTGRESQL CONFIGURATION ##
+
+
