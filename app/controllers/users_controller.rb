@@ -115,7 +115,7 @@ class UsersController < ApplicationController
     def create
         user = User.new(user_params)
         if user.save #validations are implicitly run here
-            token = JwtService.encode({user_id: @user.id}) #Use an instance @user.id variable only if you need it elsewhere otherwise use a local variable
+            token = JwtService.encode({user_id: user.id}) #Use an instance @user.id variable only if you need it elsewhere otherwise use a local variable - OTHERWISE U RUN INTO NoMethodError (undefined method 'id' for nil):
             render json: { message: 'User created successfully', token:, user: user.as_json(only: [:id, :first_name, :last_name, :email]) }, status: :created
         else
             render json: { errors: user.errors.full_messages }, status: :unprocessable_entity
