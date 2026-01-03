@@ -204,7 +204,7 @@
 
 class SessionsController < ApplicationController
   skip_before_action :authenticate_request, only: [:create]
-# # Original methods before Turso integration
+# # Original methods before Turso integration modified for Supabase
   def create
     user = User.find_by(email: params[:email].downcase)
     
@@ -228,7 +228,7 @@ class SessionsController < ApplicationController
     def login_params
   params.require(:user).permit(:email, :password)
   end
-# # End of original methods before Turso integration
+# # End of original methods before Turso integration modified for Supabase
 
 end
 
