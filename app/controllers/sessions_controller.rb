@@ -210,11 +210,9 @@ class SessionsController < ApplicationController
     
     if user&& user.authenticate(params[:password])
         token = JwtService.encode({user_id: user.id})
-        Rails.logger.info "✅ Session user_id set to: #{session[:user_id]}"
-
         render json: {
             message: "Login successful",
-            token:,
+            token:,#you could also write token: token,
             user: user.as_json(only: [:id, :first_name, :last_name, :email])
         }, status: :ok
     else
