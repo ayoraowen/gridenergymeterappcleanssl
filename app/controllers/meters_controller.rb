@@ -647,7 +647,7 @@ class MetersController < ApplicationController
 end
 
 
-# # Original methods before Turso integration
+# # Original methods before Turso integration modified for Supabase
 #   # def current_user
 #   #   Rails.logger.info "✅ Session user_id set to: #{session[:user_id]}"
 #   #   @current_user ||= User.find_by(id: session[:user_id]) if session[:user_id]
@@ -719,4 +719,4 @@ end
 #   # def meter_params
 #   #   params.require(:meter).permit(:brand, :model, :connection_type, :year_of_manufacture, :meter_type_code, features: [])
 #   # end
-# #End of original methods before Turso integration
+# #End of original methods before Turso integration modified for Supabase
