@@ -649,10 +649,10 @@
 class MetersController < ApplicationController
   skip_before_action :authenticate_request, only: [:index, :show]
 # # Original methods before Turso integration modified for Supabase
-  def current_user
-    Rails.logger.info "✅ Session user_id set to: #{session[:user_id]}"
-    @current_user ||= User.find_by(id: session[:user_id]) if session[:user_id]
-  end
+  # def current_user
+  #   Rails.logger.info "✅ Session user_id set to: #{session[:user_id]}"
+  #   @current_user ||= User.find_by(id: session[:user_id]) if session[:user_id]
+  # end #THIS METHOD WAS CAUSING THE ERROR [undefined method `id' for nil:NilClass] IN METERS CONTROLLER, SO I AM COMMENTING IT OUT. Ruby uses the closest method definition. This override method replaces the JWT-based one defined in application controller
 
   def create
     # Normalize the input before checking
