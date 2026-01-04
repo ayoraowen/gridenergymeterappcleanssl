@@ -36,9 +36,12 @@ production:
     # adapter: libsql
     # url: <%= ENV["DATABASE_URL"] %>
     # auth_token: <%= ENV["TURSO_AUTH_TOKEN"] %>
-    database: storage/production.sqlite3
+    # database: storage/production.sqlite3
     # database: <%= ENV.fetch("DATABASE_URL") { "db/production.sqlite3" } %>
     # path: "db/production.sqlite3"
+    adapter: postgresql
+    url: <%= ENV["SUPABASE_DATABASE_URL"] %>
+
   cache:
     <<: *default
     database: storage/production_cache.sqlite3
