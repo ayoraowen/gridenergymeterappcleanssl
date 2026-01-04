@@ -8,8 +8,8 @@
 Rails.application.config.middleware.insert_before 0, Rack::Cors do
   allow do
 
-    origins "https://localhost:8080"
-    # origins "*" # wildcard origin allowed - not recommended for production
+    # origins "https://localhost:8080"
+    origins "*" # wildcard origin allowed - not recommended for production
 
 
     resource "*",
