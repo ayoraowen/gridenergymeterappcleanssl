@@ -521,7 +521,7 @@ class MetersController < ApplicationController
     begin
       TursoClient.run(sql, [
         current_user.id,
-        meter.brand,
+        meter.brand,#THESE SHOULD HAVE REVERTED BACK TO METER_pARAMS[:brand] IN HINDSIGHT
         meter.model,
         meter.connection_type,
         meter.year_of_manufacture,
