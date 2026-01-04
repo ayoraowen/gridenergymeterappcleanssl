@@ -463,123 +463,256 @@
 
 #THE FOLLOWING IS THE REFACTORED METERS CONTROLLER TO WORK WITH THE REFACTORED JWT PAYLOAD IN APPLICATION CONTROLLER
 
-class MetersController < ApplicationController
-  skip_before_action :authenticate_request, only: [:index, :show]
+# class MetersController < ApplicationController
+#   skip_before_action :authenticate_request, only: [:index, :show]
 
-  # --------------------------
-  # GET /meters
-  # --------------------------
-  def index
-    meters = fetch_meters_from_turso
-    sorted = meters.sort_by { |m| [m[:brand].downcase, m[:model].downcase, m[:connection_type].downcase] }
-    render json: sorted, status: :ok
-  end
+#   # --------------------------
+#   # GET /meters
+#   # --------------------------
+#   def index
+#     meters = fetch_meters_from_turso
+#     sorted = meters.sort_by { |m| [m[:brand].downcase, m[:model].downcase, m[:connection_type].downcase] }
+#     render json: sorted, status: :ok
+#   end
 
-  # --------------------------
-  # GET /meters/:id
-  # --------------------------
-  def show
-    meter = fetch_meter_from_turso(params[:id])
-    return render json: { error: "Meter not found." }, status: :not_found unless meter
+#   # --------------------------
+#   # GET /meters/:id
+#   # --------------------------
+#   def show
+#     meter = fetch_meter_from_turso(params[:id])
+#     return render json: { error: "Meter not found." }, status: :not_found unless meter
 
-    render json: meter, status: :ok
-  end
+#     render json: meter, status: :ok
+#   end
 
-  # --------------------------
-  # POST /meters
-  # --------------------------
-  def create
-    meter = Meter.new(meter_params.merge(user_id: current_user.id))
+#   # --------------------------
+#   # POST /meters
+#   # --------------------------
+#   def create
+#     meter = Meter.new(meter_params.merge(user_id: current_user.id))
 
-    # Validate locally first
-    return render json: { errors: meter.errors.full_messages }, status: :unprocessable_entity unless meter.valid?
+#     # Validate locally first
+#     return render json: { errors: meter.errors.full_messages }, status: :unprocessable_entity unless meter.valid?
 
-    # Prepare normalized values
-    brand = meter.brand.strip#.downcase
-    model = meter.model.strip#.downcase
-    conn  = meter.connection_type.strip#.downcase
-    year  = meter.year_of_manufacture.to_s.strip.presence
-    # meter_type_code= meter.meter_type_code.strip#.downcase #u cannot .strip an optional field that may be nil
-    meter_type_code2 = meter.meter_type_code&.strip.presence #realising after several trials that turso db does not accept null for meter_type_code field, so making it empty string if nil
+#     # Prepare normalized values
+#     brand = meter.brand.strip#.downcase
+#     model = meter.model.strip#.downcase
+#     conn  = meter.connection_type.strip#.downcase
+#     year  = meter.year_of_manufacture.to_s.strip.presence
+#     # meter_type_code= meter.meter_type_code.strip#.downcase #u cannot .strip an optional field that may be nil
+#     meter_type_code2 = meter.meter_type_code&.strip.presence #realising after several trials that turso db does not accept null for meter_type_code field, so making it empty string if nil
 
     
 
-    # Duplicate check on Turso
-    if turso_meter_exists?(brand, model, conn, year, meter_type_code2)
-      return render json: {
-        error: "Meter with same brand, model, connection type, and year already exists."
-      }, status: :unprocessable_entity
-    end
+#     # Duplicate check on Turso
+#     if turso_meter_exists?(brand, model, conn, year, meter_type_code2)
+#       return render json: {
+#         error: "Meter with same brand, model, connection type, and year already exists."
+#       }, status: :unprocessable_entity
+#     end
 
-    # Insert into remote master Turso DB
-    sql = <<~SQL
-      INSERT INTO meters
-        (user_id, brand, model, connection_type, year_of_manufacture, meter_type_code, features, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-    SQL
+#     # Insert into remote master Turso DB
+#     sql = <<~SQL
+#       INSERT INTO meters
+#         (user_id, brand, model, connection_type, year_of_manufacture, meter_type_code, features, created_at, updated_at)
+#       VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+#     SQL
 
-    begin
-      TursoClient.run(sql, [
-        current_user.id,
-        meter.brand,#THESE SHOULD HAVE REVERTED BACK TO METER_pARAMS[:brand] IN HINDSIGHT so we dont store downcased values in turso db
-        meter.model,
-        meter.connection_type,
-        meter.year_of_manufacture,
-        # meter.meter_type_code,
-        meter_type_code2,
-        meter.features.to_json,
-      ])
-    rescue => e
-      Rails.logger.error "Failed to create meter on Turso: #{e.message}"
-      return render json: { error: "Failed to create meter in remote database" }, status: 500
-    end
+#     begin
+#       TursoClient.run(sql, [
+#         current_user.id,
+#         meter.brand,#THESE SHOULD HAVE REVERTED BACK TO METER_pARAMS[:brand] IN HINDSIGHT so we dont store downcased values in turso db
+#         meter.model,
+#         meter.connection_type,
+#         meter.year_of_manufacture,
+#         # meter.meter_type_code,
+#         meter_type_code2,
+#         meter.features.to_json,
+#       ])
+#     rescue => e
+#       Rails.logger.error "Failed to create meter on Turso: #{e.message}"
+#       return render json: { error: "Failed to create meter in remote database" }, status: 500
+#     end
 
-    # Save locally AFTER Turso success
-    meter.save(validate: false)
+#     # Save locally AFTER Turso success
+#     meter.save(validate: false)
 
-    render json: meter, status: :created
+#     render json: meter, status: :created
+#   end
+
+#   # --------------------------
+#   # PATCH/PUT /meters/:id
+#   # --------------------------
+#   def update
+#     remote = fetch_meter_from_turso(params[:id])
+#     return render json: { error: "Meter not found" }, status: :not_found unless remote
+
+#     meter = Meter.find_or_initialize_by(id: remote[:id])
+#     meter.assign_attributes(remote)
+#     meter.assign_attributes(meter_params)
+
+#     return render json: { errors: meter.errors.full_messages }, status: :unprocessable_entity unless meter.valid?
+
+#     sql = <<~SQL
+#       UPDATE meters
+#       SET brand = ?, model = ?, connection_type = ?, year_of_manufacture = ?, features = ?, updated_at = CURRENT_TIMESTAMP, meter_type_code = ?
+#       WHERE id = ?
+#     SQL
+
+#     begin
+#       TursoClient.run(sql, [
+#         meter.brand,
+#         meter.model,
+#         meter.connection_type,
+#         meter.year_of_manufacture,
+#         meter.features.to_json,
+#         meter.meter_type_code,
+#         meter.id
+#       ])
+#     rescue => e
+#       Rails.logger.error "Failed to update Turso: #{e.message}"
+#       return render json: { error: "Failed to update meter in remote database" }, status: 500
+#     end
+
+#     # Mirror locally
+#     # meter.update_columns(meter_params.to_h)
+#     meter.update_columns(meter_params.to_h.merge(features: meter_params[:features].to_json))
+
+
+#     render json: meter, status: :ok
+#   end
+
+#   private
+
+#   def meter_params
+#     params.require(:meter).permit(:brand, :model, :connection_type, :year_of_manufacture, :meter_type_code, features: [])
+#   end
+
+#   # -----------------------------------------------------------
+#   # Turso helpers
+#   # -----------------------------------------------------------
+
+#   def turso_meter_exists?(brand, model, conn, year, meter_type_code)
+#     sql = <<~SQL
+#       SELECT id FROM meters
+#       WHERE LOWER(brand)=? AND LOWER(model)=? AND LOWER(connection_type)=? AND year_of_manufacture=? AND LOWER(meter_type_code)=?
+#       LIMIT 1
+#     SQL
+
+#     result = TursoClient.run(sql, [brand, model, conn, year, meter_type_code])
+#     rows = result.dig("results", 0, "response", "result", "rows")
+#     rows.present? && rows.any?
+#   rescue => e
+#     Rails.logger.error "Turso duplicate check failed: #{e.message}"
+#     false
+#   end
+
+#   def fetch_meters_from_turso
+#     sql = "SELECT * FROM meters"
+#     result = TursoClient.run(sql)
+#     rows = result.dig("results", 0, "response", "result", "rows") || []
+#     cols = result.dig("results", 0, "response", "result", "cols") || []
+
+#     rows.map do |row|
+#       h = {}
+#       row.each_with_index do |col, i|
+#         h[cols[i]["name"].to_sym] = col["value"]
+#       end
+#       h[:features] = JSON.parse(h[:features] || "[]") rescue []
+#       h
+#     end
+#   rescue => e
+#     Rails.logger.error "Turso fetch meters failed: #{e.message}"
+#     []
+#   end
+
+#   def fetch_meter_from_turso(id)
+#     sql = "SELECT * FROM meters WHERE id = ? LIMIT 1"
+#     result = TursoClient.run(sql, [id])
+#     row = result.dig("results", 0, "response", "result", "rows")&.first
+#     return nil unless row
+
+#     cols = result.dig("results", 0, "response", "result", "cols") || []
+#     h = {}
+#     row.each_with_index do |col, i|
+#       h[cols[i]["name"].to_sym] = col["value"]
+#     end
+
+#     h[:features] = JSON.parse(h[:features] || "[]") rescue []
+#     h
+#   rescue => e
+#     Rails.logger.error "Turso fetch meter failed: #{e.message}"
+#     nil
+#   end
+# end
+
+class MetersController < ApplicationController
+  skip_before_action :authenticate_request, only: [:index, :show]
+# # Original methods before Turso integration modified for Supabase
+  def current_user
+    Rails.logger.info "✅ Session user_id set to: #{session[:user_id]}"
+    @current_user ||= User.find_by(id: session[:user_id]) if session[:user_id]
   end
 
-  # --------------------------
-  # PATCH/PUT /meters/:id
-  # --------------------------
-  def update
-    remote = fetch_meter_from_turso(params[:id])
-    return render json: { error: "Meter not found" }, status: :not_found unless remote
+  def create
+    # Normalize the input before checking
+    brand = meter_params[:brand].to_s.strip.downcase
+    model = meter_params[:model].to_s.strip.downcase
+    connection_type = meter_params[:connection_type].to_s.strip.downcase
+    year = meter_params[:year_of_manufacture].to_s.strip.presence #to normalize it like the other fields (e.g. ensure it’s a number (BEING HANDLED IN MODEL VALIDATION) or strip spaces)
+    meter_type_code = meter_params[:meter_type_code].to_s.strip.downcase
 
-    meter = Meter.find_or_initialize_by(id: remote[:id])
-    meter.assign_attributes(remote)
-    meter.assign_attributes(meter_params)
+    # Global check (not scoped to current_user)
+    existing_meter = Meter.find_by(
+      brand: brand,
+      model: model,
+      connection_type: connection_type,
+      year_of_manufacture: year,
+      meter_type_code: meter_type_code
+    )
 
-    return render json: { errors: meter.errors.full_messages }, status: :unprocessable_entity unless meter.valid?
-
-    sql = <<~SQL
-      UPDATE meters
-      SET brand = ?, model = ?, connection_type = ?, year_of_manufacture = ?, features = ?, updated_at = CURRENT_TIMESTAMP, meter_type_code = ?
-      WHERE id = ?
-    SQL
-
-    begin
-      TursoClient.run(sql, [
-        meter.brand,
-        meter.model,
-        meter.connection_type,
-        meter.year_of_manufacture,
-        meter.features.to_json,
-        meter.meter_type_code,
-        meter.id
-      ])
-    rescue => e
-      Rails.logger.error "Failed to update Turso: #{e.message}"
-      return render json: { error: "Failed to update meter in remote database" }, status: 500
+    if existing_meter
+      render json: {
+        error: "Meter with the same brand, model, and connection type already exists in the system."
+      }, status: :unprocessable_entity
+      return
     end
 
-    # Mirror locally
-    # meter.update_columns(meter_params.to_h)
-    meter.update_columns(meter_params.to_h.merge(features: meter_params[:features].to_json))
+    meter = current_user.meters.new(meter_params)
 
+    if meter.save
+      render json: meter, status: :created
+    else
+      render json: { errors: meter.errors.full_messages }, status: :unprocessable_entity
+    end
+  end
 
-    render json: meter, status: :ok
+  def index
+    meters = Meter.all.sort_by { |m| [m.brand.downcase, m.model.downcase, m.connection_type.downcase] }
+    render json: meters, status: :ok
+  end
+
+  # GET /meters/1
+  def show
+    meter = Meter.find_by(id: params[:id])
+    if meter
+      render json: meter, status: :ok
+    else
+      render json: { error: "Meter not found." }, status: :not_found
+    end
+  end
+
+  def update
+    meter = Meter.find_by(id: params[:id])
+    if meter
+      if meter.update(meter_params)
+        render json: meter, status: :ok
+      else
+        render json: { errors: meter.errors.full_messages }, status: :unprocessable_entity
+      end
+    else
+      render json: { error: "Meter not found." }, status: :not_found
+    end
   end
 
   private
@@ -587,136 +720,5 @@ class MetersController < ApplicationController
   def meter_params
     params.require(:meter).permit(:brand, :model, :connection_type, :year_of_manufacture, :meter_type_code, features: [])
   end
-
-  # -----------------------------------------------------------
-  # Turso helpers
-  # -----------------------------------------------------------
-
-  def turso_meter_exists?(brand, model, conn, year, meter_type_code)
-    sql = <<~SQL
-      SELECT id FROM meters
-      WHERE LOWER(brand)=? AND LOWER(model)=? AND LOWER(connection_type)=? AND year_of_manufacture=? AND LOWER(meter_type_code)=?
-      LIMIT 1
-    SQL
-
-    result = TursoClient.run(sql, [brand, model, conn, year, meter_type_code])
-    rows = result.dig("results", 0, "response", "result", "rows")
-    rows.present? && rows.any?
-  rescue => e
-    Rails.logger.error "Turso duplicate check failed: #{e.message}"
-    false
-  end
-
-  def fetch_meters_from_turso
-    sql = "SELECT * FROM meters"
-    result = TursoClient.run(sql)
-    rows = result.dig("results", 0, "response", "result", "rows") || []
-    cols = result.dig("results", 0, "response", "result", "cols") || []
-
-    rows.map do |row|
-      h = {}
-      row.each_with_index do |col, i|
-        h[cols[i]["name"].to_sym] = col["value"]
-      end
-      h[:features] = JSON.parse(h[:features] || "[]") rescue []
-      h
-    end
-  rescue => e
-    Rails.logger.error "Turso fetch meters failed: #{e.message}"
-    []
-  end
-
-  def fetch_meter_from_turso(id)
-    sql = "SELECT * FROM meters WHERE id = ? LIMIT 1"
-    result = TursoClient.run(sql, [id])
-    row = result.dig("results", 0, "response", "result", "rows")&.first
-    return nil unless row
-
-    cols = result.dig("results", 0, "response", "result", "cols") || []
-    h = {}
-    row.each_with_index do |col, i|
-      h[cols[i]["name"].to_sym] = col["value"]
-    end
-
-    h[:features] = JSON.parse(h[:features] || "[]") rescue []
-    h
-  rescue => e
-    Rails.logger.error "Turso fetch meter failed: #{e.message}"
-    nil
-  end
-end
-
-
-# # Original methods before Turso integration modified for Supabase
-#   # def current_user
-#   #   Rails.logger.info "✅ Session user_id set to: #{session[:user_id]}"
-#   #   @current_user ||= User.find_by(id: session[:user_id]) if session[:user_id]
-#   # end
-
-#   # def create
-#   #   # Normalize the input before checking
-#   #   brand = meter_params[:brand].to_s.strip.downcase
-#   #   model = meter_params[:model].to_s.strip.downcase
-#   #   connection_type = meter_params[:connection_type].to_s.strip.downcase
-#   #   year = meter_params[:year_of_manufacture].to_s.strip.presence #to normalize it like the other fields (e.g. ensure it’s a number (BEING HANDLED IN MODEL VALIDATION) or strip spaces)
-#   #   meter_type_code = meter_params[:meter_type_code].to_s.strip.downcase
-
-#   #   # Global check (not scoped to current_user)
-#   #   existing_meter = Meter.find_by(
-#   #     brand: brand,
-#   #     model: model,
-#   #     connection_type: connection_type,
-#   #     year_of_manufacture: year,
-#   #     meter_type_code: meter_type_code
-#   #   )
-
-#   #   if existing_meter
-#   #     render json: {
-#   #       error: "Meter with the same brand, model, and connection type already exists in the system."
-#   #     }, status: :unprocessable_entity
-#   #     return
-#   #   end
-
-#   #   meter = current_user.meters.new(meter_params)
-
-#   #   if meter.save
-#   #     render json: meter, status: :created
-#   #   else
-#   #     render json: { errors: meter.errors.full_messages }, status: :unprocessable_entity
-#   #   end
-#   # end
-
-#   # def index
-#   #   meters = Meter.all.sort_by { |m| [m.brand.downcase, m.model.downcase, m.connection_type.downcase] }
-#   #   render json: meters, status: :ok
-#   # end
-
-#   # # GET /meters/1
-#   # def show
-#   #   meter = Meter.find_by(id: params[:id])
-#   #   if meter
-#   #     render json: meter, status: :ok
-#   #   else
-#   #     render json: { error: "Meter not found." }, status: :not_found
-#   #   end
-#   # end
-
-#   # def update
-#   #   meter = Meter.find_by(id: params[:id])
-#   #   if meter
-#   #     if meter.update(meter_params)
-#   #       render json: meter, status: :ok
-#   #     else
-#   #       render json: { errors: meter.errors.full_messages }, status: :unprocessable_entity
-#   #     end
-#   #   else
-#   #     render json: { error: "Meter not found." }, status: :not_found
-#   #   end
-#   # end
-
-#   # private
-
-#   # def meter_params
-#   #   params.require(:meter).permit(:brand, :model, :connection_type, :year_of_manufacture, :meter_type_code, features: [])
-#   # end
 # #End of original methods before Turso integration modified for Supabase
+end
