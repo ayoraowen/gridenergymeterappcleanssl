@@ -577,7 +577,8 @@
 
 
 class BehaviorsController < ApplicationController
-  before_action :authenticate_request
+    skip_before_action :authenticate_request, only: [:index, :show]
+  # before_action :authenticate_request
 # # Original methods before Turso integration modified for Supabase
   # GET /behaviors
   def index
