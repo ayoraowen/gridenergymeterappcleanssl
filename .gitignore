@@ -32,3 +32,7 @@
 
 # Ignore master key for decrypting credentials and more.
 /config/master.key
+
+# Ignore ssl certificate and key files.
+/localhost.key
+/localhost.crt
