@@ -91,6 +91,6 @@ Rails.application.configure do
   # allow local testing host
   config.hosts << "127.0.0.1"
   config.hosts << "localhost"
-  config.hosts << "gridenergymeterapp.onrender.com"
+  config.hosts << "gridenergymeterappbe.onrender.com"
 
 end
